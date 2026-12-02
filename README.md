@@ -10,7 +10,7 @@ overdue, what's due soon, and what's up to date.
 
 ```
 Rules engine (plain, tested code)  →  decides WHAT care is due and WHEN
-AI agent (coming soon)             →  explains the plan and helps you book
+AI assistant (Claude + tools)      →  answers questions by calling the two layers above
 Provider ranking (plain code)      →  top 5 nearby providers: in network, new patients, distance, quality
 Web interface (Flask)              →  your care plan, ranked providers, calendar reminders
 ```
@@ -30,6 +30,14 @@ guidelines (USPSTF, CDC, ADA, AAO). The AI explains them but never decides them.
 Insurance checks cover Humana for now. Employer plans aren't required to publish directories, so
 users with other insurance are told to confirm when they call.
 
+## The assistant
+
+"Ask CareCompass" sends your question to Claude (Opus 5.5) with two tools: `get_care_plan`
+and `find_providers`. Claude decides which to call, and the Anthropic SDK's tool runner
+runs the loop. The tools are the same tested functions the page uses and only see the
+details you entered, so answers about schedules, doctors and insurance come from real
+data rather than the model's memory.
+
 ## Run it
 
 ```bash
@@ -37,6 +45,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
+export ANTHROPIC_API_KEY=...  # optional: turns on the assistant (console.anthropic.com)
 python -m carecompass.app    # web app at http://127.0.0.1:5001
 python -m carecompass.demo   # or print a demo care plan in the terminal
 python -m pytest             # run the tests
@@ -48,5 +57,5 @@ python -m pytest             # run the tests
 - [x] Phase 2: Web interface
 - [x] Phase 3: Doctor search (NPI Registry), calendar export, call scripts
 - [x] Phase 3b: Provider ranking with real insurance network data (Humana)
-- [ ] Phase 4: AI agent with tool use
+- [x] Phase 4: AI assistant using Claude with tool use
 - [ ] Phase 5: Insurance sandbox (CMS Blue Button 2.0), reminders, deployment

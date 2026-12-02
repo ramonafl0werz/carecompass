@@ -21,8 +21,8 @@
     label { display: grid; gap: .35rem; font-size: .85rem; color: var(--muted); }
     label:has(input[type=checkbox]) { display: flex; align-items: center; gap: .6rem; color: var(--ink); }
     input, select, button { font: inherit; color: inherit; }
-    input:not([type=checkbox]), select { background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: .4rem 0; font-size: 1rem; color: var(--ink); }
-    input:focus, select:focus { outline: none; border-bottom-color: var(--ink); }
+    input:not([type=checkbox]), select, textarea { background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: .4rem 0; font-size: 1rem; color: var(--ink); }
+    input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--ink); }
     input[type=checkbox] { accent-color: var(--ink); width: 1rem; height: 1rem; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
     th { font-size: .7rem; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 0 .75rem .75rem 0; border-bottom: 1px solid var(--ink); }
@@ -49,6 +49,9 @@
     .facts .status { border-color: var(--line); padding-left: .6rem; }
     .providers a { color: var(--ink); }
     .script { color: var(--ink); font-style: italic; }
+    textarea { resize: vertical; font: inherit; }
+    button.ask { margin: 1rem 0 0; }
+    .answer { color: var(--ink); white-space: pre-wrap; border-left: 2px solid var(--ink); padding: .25rem 0 .25rem 1rem; margin: 1.5rem 0; }
   </style>
 </head>
 <body>
@@ -141,6 +144,16 @@
       </tbody>
     </table>
     <p><small>Fill in when you last had each one, then update your plan.</small></p>
+
+    <section id="assistant" class="assistant">
+      <h2>Ask CareCompass</h2>
+      <label>Your question
+        <textarea name="question" rows="2" maxlength="1000" placeholder="e.g. Which in-network eye doctor near me is taking new patients?">{{ form.get('question', '') }}</textarea>
+      </label>
+      <button class="secondary ask" name="ask" value="1" formaction="#assistant">Ask</button>
+      {% if answer %}<p class="answer" role="status">{{ answer }}</p>{% endif %}
+      <p><small>Answers use your care plan and the provider search above. Not medical advice.</small></p>
+    </section>
     {% endif %}
 
     <button>{{ "Update my plan" if plan else "Show my plan" }}</button>
