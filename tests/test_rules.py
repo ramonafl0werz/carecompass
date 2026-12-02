@@ -1,10 +1,3 @@
-"""
-Tests: small programs that check our code gives the right answers.
-
-pytest finds every function whose name starts with "test_" and runs it.
-`assert` means "this must be true, or the test fails".
-"""
-
 from datetime import date
 
 from carecompass.models import Profile

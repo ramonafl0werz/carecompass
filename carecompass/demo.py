@@ -1,8 +1,4 @@
-"""
-Prints a care plan for a FAKE demo person.
-
-Run it with:  python -m carecompass.demo
-"""
+"""Prints a care plan for a fake demo person: python -m carecompass.demo"""
 
 from datetime import date
 
