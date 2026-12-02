@@ -36,6 +36,19 @@
     .error { border-left: 2px solid var(--ink); padding: .5rem 1rem; color: var(--ink); }
     button { margin-top: 2rem; padding: .8rem 1.8rem; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--bg); letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; cursor: pointer; }
     button:hover, button:focus-visible { background: transparent; color: var(--ink); }
+    button.secondary { background: transparent; color: var(--ink); margin-left: .75rem; }
+    button.secondary:hover, button.secondary:focus-visible { background: var(--ink); color: var(--bg); }
+    button.link { margin: .4rem 0 0; padding: 0; border: 0; background: none; color: var(--ink); font-size: .75rem;
+                  letter-spacing: .05em; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+    button.link:hover { color: var(--muted); }
+    .enter-default { position: absolute; left: -9999px; }
+    .providers td { background: color-mix(in srgb, var(--ink) 4%, transparent); padding: 1.25rem 1.5rem; }
+    .providers p { margin: 0 0 1rem; }
+    .providers ol { padding-left: 1.2rem; margin: 0 0 1rem; display: grid; gap: 1.5rem; }
+    .facts { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 .3rem; }
+    .facts .status { border-color: var(--line); padding-left: .6rem; }
+    .providers a { color: var(--ink); }
+    .script { color: var(--ink); font-style: italic; }
   </style>
 </head>
 <body>
@@ -45,6 +58,8 @@
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
   <form method="post">
+    <!-- Pressing Enter clicks the form's first button, so the first one must be the plain update. -->
+    <button class="enter-default" tabindex="-1" aria-hidden="true">Update</button>
     <fieldset>
       <legend>About you</legend>
       <label>Name <input name="name" value="{{ form.get('name', '') }}"></label>
@@ -54,6 +69,16 @@
           <option value="">Choose…</option>
           {% for s in ["female", "male"] %}
           <option value="{{ s }}" {% if form.get('sex') == s %}selected{% endif %}>{{ s | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>ZIP code <small>optional, to find providers</small>
+        <input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" value="{{ form.get('zip', '') }}"></label>
+      <label>Insurance
+        <select name="insurer">
+          <option value="">Other / not listed</option>
+          {% for key, label in insurers.items() %}
+          <option value="{{ key }}" {% if form.get('insurer') == key %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </label>
@@ -69,11 +94,49 @@
         {% set m = item.rule.interval_months %}
         <tr>
           <td>{{ item.rule.name }}<br>
-            <small>Every {% if m == 12 %}year{% elif m % 12 == 0 %}{{ m // 12 }} years{% else %}{{ m }} months{% endif %} · {{ item.rule.source }}</small></td>
+            <small>Every {% if m == 12 %}year{% elif m % 12 == 0 %}{{ m // 12 }} years{% else %}{{ m }} months{% endif %} · {{ item.rule.source }}</small><br>
+            <button class="link" name="find" value="{{ item.rule.id }}" formaction="#{{ item.rule.id }}">Find providers</button></td>
           <td><span class="status {{ item.status }}">{{ item.status.replace("_", " ") | capitalize }}</span></td>
           <td>{{ item.due_date or "Book a first visit" }}</td>
           <td><input type="date" name="last_{{ item.rule.id }}" max="{{ today }}" value="{{ item.last_done or '' }}" aria-label="Last {{ item.rule.name }}"></td>
         </tr>
+        {% if form.get('find') == item.rule.id and (providers is not none or provider_error) %}
+        <tr id="{{ item.rule.id }}" class="providers">
+          <td colspan="4">
+            {% if provider_error %}<p class="error">{{ provider_error }}</p>
+            {% elif not providers %}<p>No {{ item.rule.name | lower }} providers found in that ZIP code.</p>
+            {% else %}
+            <p class="script"><small>When you call, you can say:</small><br>
+              “Hi, I'd like to book {{ 'an' if item.rule.name[0] in 'AEIOU' else 'a' }} {{ item.rule.name | lower }}. Are you taking new patients, and do you accept my insurance?”</p>
+            <ol>
+              {% for p in providers %}
+              {% set ins = insurers.get(form.get('insurer')) %}
+              <li><strong>{{ p.name }}</strong>{% if p.miles is not none %} <small>· {{ p.miles }} mi</small>{% endif %}<br>
+                <small>{{ p.address }}</small>
+                {% if p.phone %} · <a href="tel:{{ p.phone }}">{{ p.phone }}</a>{% endif %}
+                <div class="facts">
+                  {% if not ins %}<span class="status never_done">Insurance not checked · ask when you call</span>
+                  {% elif p.in_network %}<span class="status up_to_date">In a {{ ins }} network</span>
+                  {% elif p.in_network is none %}<span class="status never_done">Couldn't check {{ ins }} · ask when you call</span>
+                  {% else %}<span class="status due_soon">Not listed by {{ ins }}</span>{% endif %}
+                  {% if p.plan %}
+                    {% if p.plan.new_patients %}<span class="status never_done">Taking new patients</span>
+                    {% else %}<span class="status never_done">Existing patients only</span>{% endif %}
+                    {% if p.plan.quality %}<span class="status never_done">Quality: {{ p.plan.quality }}</span>{% endif %}
+                    {% if p.plan.cost %}<span class="status never_done">Cost efficiency: {{ p.plan.cost }}</span>{% endif %}
+                  {% endif %}
+                </div>
+                {% if p.plan and p.plan.networks %}<small>Networks: {{ p.plan.networks[:4] | join(", ") }}{% if p.plan.networks | length > 4 %} +{{ p.plan.networks | length - 4 }} more{% endif %}</small>{% endif %}
+              </li>
+              {% endfor %}
+            </ol>
+            <p><small>Ranked by: in network, then taking new patients, then distance and quality.
+              Providers from the NPI Registry{% if form.get('insurer') %}, networks and ratings from {{ insurers[form.get('insurer')] }}'s public directory{% endif %}.
+              Confirm your exact plan's network when you call.</small></p>
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
         {% endfor %}
       </tbody>
     </table>
@@ -81,6 +144,7 @@
     {% endif %}
 
     <button>{{ "Update my plan" if plan else "Show my plan" }}</button>
+    {% if plan %}<button class="secondary" name="calendar" value="1">Download reminders (.ics)</button>{% endif %}
   </form>
 </body>
 </html>

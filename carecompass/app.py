@@ -2,9 +2,13 @@
 
 from datetime import date
 
-from flask import Flask, render_template, request
+from flask import Flask, Response, render_template, request
 
 from carecompass.models import Profile
+from carecompass.insurance import INSURERS
+from carecompass.providers import SPECIALTY
+from carecompass.ranking import rank_providers
+from carecompass.reminders import to_ics
 from carecompass.rules import build_care_plan
 
 app = Flask(__name__)
@@ -32,14 +36,34 @@ def parse_profile(form, today: date) -> Profile:
 
 @app.route("/", methods=["GET", "POST"])
 def home():
-    today = date.today()
-    plan, error = None, None
+    today, form = date.today(), request.form
+    plan, error, providers, provider_error = None, None, None, None
     if request.method == "POST":
         try:
-            plan = build_care_plan(parse_profile(request.form, today), today)
+            plan = build_care_plan(parse_profile(form, today), today)
         except ValueError as e:
             error = str(e)
-    return render_template("index.html", form=request.form, plan=plan, error=error, today=today)
+
+    if plan and "calendar" in form:
+        return Response(to_ics(plan, today), mimetype="text/calendar",
+                        headers={"Content-Disposition": "attachment; filename=carecompass-reminders.ics"})
+
+    # A row's "Find providers" button submits find=<rule id>.
+    if plan and form.get("find") in SPECIALTY:
+        zip_code = form.get("zip", "").strip()
+        if not (len(zip_code) == 5 and zip_code.isdigit()):
+            provider_error = "Enter a 5-digit ZIP code above to find providers."
+        else:
+            insurer = form.get("insurer") if form.get("insurer") in INSURERS else None
+            try:
+                providers = rank_providers(form["find"], zip_code, insurer)
+            except LookupError as e:  # e.g. a ZIP code that doesn't exist
+                provider_error = str(e)
+            except (OSError, ValueError):  # network down, timeout, or a bad response
+                provider_error = "Couldn't reach the provider directory. Try again in a moment."
+
+    return render_template("index.html", form=form, plan=plan, error=error, today=today,
+                           providers=providers, provider_error=provider_error, insurers=INSURERS)
 
 
 if __name__ == "__main__":
