@@ -1,0 +1,14 @@
+# The virtual environment holds installed packages. It's big and anyone can
+# recreate it from requirements.txt, so it never goes into git.
+.venv/
+
+# Python's compiled cache files
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets (API keys) live here later. NEVER commit this file.
+.env
+
+# Mac system files
+.DS_Store
