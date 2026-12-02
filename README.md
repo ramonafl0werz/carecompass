@@ -2,9 +2,19 @@
 
 A personal preventive-care guide. Tell it your age, sex, health conditions and
 when you last had each checkup, and it builds a care plan showing what's
-overdue, what's due soon, and what's up to date.
+overdue, what's due soon, and what's up to date. Then it finds the best nearby
+providers for each item, checked against your insurer's real network directory.
 
-> ⚠️ Portfolio project. Not medical advice. Uses fake demo data only.
+![CareCompass demo: entering details, the care plan, ranked providers, and dark mode](docs/demo.gif)
+
+> ⚠️ Portfolio project. Not medical advice. The demo person is made up; provider
+> names come from public directories (NPI Registry, Humana).
+
+## Screenshots
+
+| Care plan | Ranked providers | Dark mode |
+|---|---|---|
+| ![Care plan with overdue, due soon and up-to-date items](docs/plan.png) | ![Top providers with network, new-patient and quality details](docs/providers.png) | ![The care plan in dark mode](docs/dark.png) |
 
 ## How it works
 
