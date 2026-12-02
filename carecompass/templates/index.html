@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CareCompass</title>
+  <style>
+    :root { --bg: #f4efe6; --ink: #1c1b19; --muted: #6f6a61; --line: #d9d2c5; color-scheme: light;
+            --overdue: #9a5848; --soon: #94723a; --ok: #627256; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #161514; --ink: #f4efe6; --muted: #9c968b; --line: #34312d; color-scheme: dark;
+              --overdue: #c08a7c; --soon: #c4a66f; --ok: #98a889; }
+    }
+    body { background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, sans-serif; max-width: 46rem; margin: 0 auto; padding: 4rem 1.5rem; }
+    h1 { font-size: 1rem; font-weight: 600; letter-spacing: .25em; text-transform: uppercase; margin: 0 0 .5rem; }
+    h2 { font-size: 1.5rem; font-weight: 400; margin: 3rem 0 1rem; }
+    p { color: var(--muted); margin: 0 0 2.5rem; }
+    small { color: var(--muted); font-size: .8rem; }
+    fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 1.25rem; }
+    legend { font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.25rem; }
+    label { display: grid; gap: .35rem; font-size: .85rem; color: var(--muted); }
+    label:has(input[type=checkbox]) { display: flex; align-items: center; gap: .6rem; color: var(--ink); }
+    input, select, button { font: inherit; color: inherit; }
+    input:not([type=checkbox]), select { background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: .4rem 0; font-size: 1rem; color: var(--ink); }
+    input:focus, select:focus { outline: none; border-bottom-color: var(--ink); }
+    input[type=checkbox] { accent-color: var(--ink); width: 1rem; height: 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+    th { font-size: .7rem; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 0 .75rem .75rem 0; border-bottom: 1px solid var(--ink); }
+    td { padding: 1rem .75rem 1rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td input { font-size: .85rem; }
+    .status { display: inline-block; font-size: .75rem; padding: .15rem .6rem; border-radius: 99px; border: 1px solid transparent; white-space: nowrap; }
+    .overdue { background: var(--overdue); color: var(--bg); }
+    .due_soon { border-color: var(--soon); color: var(--soon); }
+    .up_to_date { color: var(--ok); padding-left: 0; }
+    .never_done { color: var(--muted); padding-left: 0; }
+    .error { border-left: 2px solid var(--ink); padding: .5rem 1rem; color: var(--ink); }
+    button { margin-top: 2rem; padding: .8rem 1.8rem; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--bg); letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; cursor: pointer; }
+    button:hover, button:focus-visible { background: transparent; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <h1>CareCompass</h1>
+  <p>See which checkups and screenings are due. <small>Not medical advice. Nothing is saved.</small></p>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post">
+    <fieldset>
+      <legend>About you</legend>
+      <label>Name <input name="name" value="{{ form.get('name', '') }}"></label>
+      <label>Birth date <input type="date" name="birth_date" required max="{{ today }}" value="{{ form.get('birth_date', '') }}"></label>
+      <label>Sex assigned at birth
+        <select name="sex" required>
+          <option value="">Choose…</option>
+          {% for s in ["female", "male"] %}
+          <option value="{{ s }}" {% if form.get('sex') == s %}selected{% endif %}>{{ s | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" name="diabetes" {% if form.get('diabetes') %}checked{% endif %}> I have diabetes</label>
+    </fieldset>
+
+    {% if plan %}
+    <h2>{{ form.get('name') ~ "'s" if form.get('name') else "Your" }} care plan</h2>
+    <table>
+      <thead><tr><th>Care</th><th>Status</th><th>Next due</th><th>Last done</th></tr></thead>
+      <tbody>
+        {% for item in plan %}
+        {% set m = item.rule.interval_months %}
+        <tr>
+          <td>{{ item.rule.name }}<br>
+            <small>Every {% if m == 12 %}year{% elif m % 12 == 0 %}{{ m // 12 }} years{% else %}{{ m }} months{% endif %} · {{ item.rule.source }}</small></td>
+          <td><span class="status {{ item.status }}">{{ item.status.replace("_", " ") | capitalize }}</span></td>
+          <td>{{ item.due_date or "Book a first visit" }}</td>
+          <td><input type="date" name="last_{{ item.rule.id }}" max="{{ today }}" value="{{ item.last_done or '' }}" aria-label="Last {{ item.rule.name }}"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p><small>Fill in when you last had each one, then update your plan.</small></p>
+    {% endif %}
+
+    <button>{{ "Update my plan" if plan else "Show my plan" }}</button>
+  </form>
+</body>
+</html>
